@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro ATS Analytics | Professional Insights</title>
+    <style>
+        :root {
+            --glass: rgba(255, 255, 255, 0.9);
+            --accent: #2563eb;
+            --accent-soft: rgba(37, 99, 235, 0.1);
+            --bg: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; transition: all 0.25s ease; }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: #f1f5f9;
+            color: var(--text-dark);
+            margin: 0; padding: 40px 20px;
+            display: flex; justify-content: center;
+        }
+
+        .app-card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            width: 100%; max-width: 1000px;
+            border-radius: 30px; padding: 50px;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.08);
+            border: 1px solid white;
+        }
+
+        header { text-align: left; margin-bottom: 40px; border-left: 5px solid var(--accent); padding-left: 20px; }
+        header h1 { font-size: 2rem; margin: 0; letter-spacing: -1px; }
+        header p { color: var(--text-light); margin-top: 5px; }
+
+        /* Upload Zone */
+        .upload-area {
+            border: 2px dashed #cbd5e1; padding: 50px; border-radius: 20px;
+            text-align: center; background: white; cursor: pointer;
+            margin-bottom: 24px;
+        }
+        .upload-area:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+        .btn-primary {
+            background: var(--text-dark); color: white; border: none;
+            width: 100%; padding: 18px; border-radius: 12px;
+            font-size: 1rem; font-weight: 700; cursor: pointer;
+        }
+        .btn-primary:hover { transform: translateY(-2px); background: #000; }
+
+        /* Results Grid */
+        .results-grid { display: grid; grid-template-columns: 320px 1fr; gap: 40px; margin-top: 20px; }
+
+        /* Score & Detailed Metrics */
+        .score-sidebar { text-align: center; background: white; padding: 30px; border-radius: 24px; border: 1px solid #e2e8f0; }
+        .score-circle {
+            width: 140px; height: 140px; border-radius: 50%;
+            border: 8px solid #f1f5f9; display: flex; align-items: center;
+            justify-content: center; font-size: 2.5rem; font-weight: 900;
+            color: var(--accent); margin: 0 auto 20px;
+        }
+        
+        .metric-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 10px; color: var(--text-light); }
+        .progress-bar { height: 6px; background: #f1f5f9; border-radius: 10px; overflow: hidden; margin-bottom: 15px; }
+        .progress-fill { height: 100%; background: var(--accent); }
+
+        /* Content Area */
+        .analysis-box h4 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-light); margin-bottom: 15px; }
+        
+        .info-card { background: white; padding: 25px; border-radius: 20px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        
+        .badge-container { display: flex; flex-wrap: wrap; gap: 8px; }
+        .badge { padding: 6px 14px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; }
+        .badge-green { background: #d1fae5; color: #065f46; }
+        .badge-red { background: #fee2e2; color: #991b1b; }
+
+        .improvement-list { list-style: none; padding: 0; margin: 0; }
+        .improvement-list li { 
+            padding-left: 25px; position: relative; margin-bottom: 12px; 
+            font-size: 0.9rem; line-height: 1.5; color: var(--text-dark);
+        }
+        .improvement-list li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
+
+        .hidden { display: none; }
+        .loading-view { text-align: center; padding: 60px; }
+
+        @media (max-width: 850px) { .results-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <header>
+        <h1>ATS Analysis <span>Report</span></h1>
+        <p>AI-driven resume optimization and keyword matching.</p>
+    </header>
+
+    <div id="uploadSection">
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <div style="font-size: 40px; margin-bottom: 15px;">📁</div>
+            <p id="fileName" style="font-weight: 600;">Select Resume (PDF)</p>
+            <p style="font-size: 0.85rem; color: var(--text-light);">We will scan for skills, structure, and formatting.</p>
+            <input type="file" id="fileInput" class="hidden" accept=".pdf" onchange="updateFileName()">
+        </div>
+        <button class="btn-primary" onclick="startAnalysis()">Begin Deep Scan</button>
+    </div>
+
+    <div id="loadingSection" class="hidden loading-view">
+        <div style="font-size: 40px; animation: bounce 1s infinite;">⚙️</div>
+        <p style="font-weight: 600; color: var(--accent);">Parsing Resume Structure...</p>
+    </div>
+
+    <div id="resultSection" class="hidden">
+        <div class="results-grid">
+            
+            <div class="score-sidebar">
+                <div class="score-circle" id="scoreCircle">0</div>
+                <h3 style="margin: 0 0 20px 0; font-size: 1.2rem;">Overall Match</h3>
+                
+                <div class="metric-row"><span>Keyword Match</span><span id="keyVal">70%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 70%"></div></div>
+                
+                <div class="metric-row"><span>Formatting</span><span id="formVal">85%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 85%"></div></div>
+                
+                <div class="metric-row"><span>Readability</span><span id="readVal">90%</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width: 90%"></div></div>
+            </div>
+
+            <div class="analysis-box">
+                <div class="info-card">
+                    <h4>Skill Matching</h4>
+                    <div class="badge-container" id="foundBadges"></div>
+                    <div style="margin: 15px 0 10px 0; font-size: 0.8rem; font-weight: bold; color: var(--danger);">MISSING CRITICAL SKILLS:</div>
+                    <div class="badge-container" id="missingBadges"></div>
+                </div>
+
+                <div class="info-card">
+                    <h4>Strategic Improvements</h4>
+                    <ul class="improvement-list" id="improveList">
+                        </ul>
+                </div>
+                
+                <p style="font-size: 0.75rem; color: var(--text-light); text-align: center; margin-top: 20px;">
+                    Note: This analysis is based on standard ATS parsing algorithms.
+                </p>
+            </div>
+        </div>
+        <button class="btn-primary" style="margin-top: 30px; background: #f1f5f9; color: var(--text-dark);" onclick="location.reload()">Upload New Version</button>
+    </div>
+</div>
+
+<script>
+    function updateFileName() {
+        const input = document.getElementById('fileInput');
+        document.getElementById('fileName').innerHTML = `<strong>${input.files[0].name}</strong>`;
+    }
+
+    async function startAnalysis() {
+        const file = document.getElementById('fileInput').files[0];
+        if(!file) return alert("Please upload a file!");
+
+        document.getElementById('uploadSection').classList.add('hidden');
+        document.getElementById('loadingSection').classList.remove('hidden');
+
+        const formData = new FormData();
+        formData.append('resume', file);
+
+        try {
+            const response = await fetch('/analyze', { method: 'POST', body: formData });
+            const data = await response.json();
+            showResults(data);
+        } catch (err) {
+            alert("Error analyzing file.");
+            location.reload();
+        }
+    }
+
+    function showResults(data) {
+        document.getElementById('loadingSection').classList.add('hidden');
+        document.getElementById('resultSection').classList.remove('hidden');
+
+        // Main Score
+        document.getElementById('scoreCircle').innerText = data.score + "%";
+
+        // Found Skills
+        const foundContainer = document.getElementById('foundBadges');
+        foundContainer.innerHTML = data.found.map(s => `<span class="badge badge-green">${s}</span>`).join('');
+
+        // Missing Skills
+        const missingContainer = document.getElementById('missingBadges');
+        missingContainer.innerHTML = data.missing.map(s => `<span class="badge badge-red">${s}</span>`).join('');
+
+        // Strategic Improvements (Assuming data.how_to_improve is an array)
+        const improveContainer = document.getElementById('improveList');
+        if (data.how_to_improve && data.how_to_improve.length > 0) {
+            improveContainer.innerHTML = data.how_to_improve.map(item => `<li>${item}</li>`).join('');
+        } else {
+            improveContainer.innerHTML = `<li>${data.suggestions}</li>`;
+        }
+    }
+</script>
+
+</body>
+</html>
